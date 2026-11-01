@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam ArrowColor #345047
+skinparam roundcorner 0
+skinparam padding 12
+skinparam nodesep 65
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 35
+skinparam BoxPadding 15
+hide footbox
+title Plante NFC — diagramme de déploiement et composants
+left to right direction
+node "pot : Support physique" as Pot {
+    artifact "tag : Tag NFC\n«NDEF Text»\nplante:basilic" as Tag
+}
+node "telephone : Téléphone Android" as Phone {
+    node "Android Runtime" as Runtime {
+        component "MainActivity" as UI
+        component "NfcReader" as NFC
+        component "PlantTagParser" as Parser
+        component "PlantDatabase" as Repository
+    }
+    artifact "plantes.db\n«base SQLite»" as Database
+}
+Tag -- NFC : NFC / NDEF : lecture et écriture
+UI ..> NFC : crée, start(), stop()\nprepareWrite(), cancelWrite()
+NFC ..> UI : «callback»\nonPlant() / onError() / onWritten()
+NFC ..> Parser : parse(payload)
+UI ..> Repository : create(), list(), find()\nlastWatering(), water()
+Repository ..> Database : SQL / SQLiteOpenHelper
+legend bottom
+  Traitement et stockage locaux sur le téléphone.
+  Dépendances logicielles : flèches pointillées ; communication NFC : trait plein.
+endlegend
+@enduml

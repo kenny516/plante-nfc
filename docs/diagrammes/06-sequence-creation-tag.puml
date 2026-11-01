@@ -1,0 +1,66 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam ParticipantPadding 30
+skinparam sequenceMessageAlign center
+hide footbox
+title Plante NFC — création et association d’un tag
+actor Jardinier as User
+boundary "ui : MainActivity" as UI
+entity "db : PlantDatabase" as DB
+control "reader : NfcReader" as Reader
+participant "ndef : Ndef" as Tag
+User -> UI : Ajouter une plante
+UI --> User : Formulaire nom et conseils
+User -> UI : Enregistrer
+alt Nom vide
+ UI --> User : Erreur sur le champ nom
+else Champs valides
+ UI -> DB : create(nom, conseils)
+ activate DB
+ DB -> DB : Générer UUID ; INSERT plante
+ DB --> UI : id
+ deactivate DB
+ UI --> User : Fiche enregistrée ; proposer le tag
+ opt Associer maintenant (ou plus tard depuis la fiche)
+  UI -> Reader : canWrite()
+  Reader --> UI : disponible ou non
+  alt NFC indisponible
+   UI --> User : Activer le NFC / utiliser un téléphone compatible
+  else NFC disponible
+   UI --> User : Confirmer le remplacement du contenu du tag
+   User -> UI : Continuer
+   UI -> Reader : prepareWrite(id)
+   UI --> User : Approcher le tag
+   note over UI, Reader
+    Une seule écriture est armée.
+    Annuler l’attente ou quitter l’activité désarme l’écriture.
+   end note
+   [-> Reader : onTagDiscovered(tag)
+   activate Reader
+   Reader -> Reader : Consommer l’identifiant en attente
+   Reader -> Tag : connect()
+   Reader -> Tag : isWritable(), getMaxSize()
+   Tag --> Reader : état et capacité
+   alt Tag NDEF réinscriptible et capacité suffisante
+    Reader -> Tag : writeNdefMessage(messageFor(id))
+    Reader -> Tag : getNdefMessage()
+    Tag --> Reader : Message à vérifier
+   else Tag verrouillé, trop petit ou erreur
+    Reader -> Reader : Préparer un message d’erreur
+   end
+   Reader -> Tag : close() dans finally
+   Reader ->> UI : onWritten(id) ou onError(message)
+   deactivate Reader
+   UI --> User : Résultat ; nouvelle tentative possible
+  end
+ end
+end
+legend bottom
+  Un tag vierge exposant NdefFormatable suit connect(), format(message), close().
+  Après formatage, un nouveau scan permet la vérification.
+  L’écriture n’est jamais déclarée réussie avant le retour de l’API.
+  La plante reste en base si l’écriture échoue ou est différée.
+endlegend
+@enduml

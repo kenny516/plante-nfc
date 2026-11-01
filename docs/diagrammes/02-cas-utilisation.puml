@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam ArrowColor #345047
+skinparam roundcorner 0
+skinparam padding 12
+skinparam nodesep 65
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 35
+skinparam BoxPadding 15
+hide footbox
+title Plante NFC — diagramme de cas d’utilisation
+left to right direction
+actor "Jardinier" as User
+rectangle "Application Plante NFC" {
+    usecase "Consulter une plante\npar NFC" as Consult
+    usecase "Lire l’identifiant\nd’un tag NFC" as Scan
+    usecase "Enregistrer\nun arrosage" as Water
+    usecase "Consulter le basilic\nen démonstration" as Demo
+    usecase "Créer une plante" as Create
+    usecase "Consulter une plante\ndepuis la collection" as Collection
+    usecase "Associer un tag NFC" as Write
+    Consult ..> Scan : <<include>>
+    Consult -[hidden]right- Water
+    Water -[hidden]right- Demo
+}
+User -- Consult
+User -- Water
+User -- Demo
+User -- Create
+User -- Collection
+User -- Write
+legend bottom
+  Enregistrer un arrosage : une plante connue doit être affichée ; confirmation demandée.
+  Associer un tag : une plante doit être sélectionnée ; confirmation du remplacement du tag.
+  Créer une plante et associer un tag sont des actions indépendantes.
+  La démonstration est une consultation indépendante du scan NFC.
+endlegend
+@enduml

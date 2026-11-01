@@ -1,0 +1,86 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam ArrowColor #345047
+skinparam roundcorner 0
+skinparam padding 12
+skinparam nodesep 65
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 35
+skinparam BoxPadding 15
+hide footbox
+title Plante NFC — lecture et consultation (aucune écriture armée)
+actor "Jardinier" as User
+boundary "ui : MainActivity" as UI
+control "reader : NfcReader" as NFC
+participant "ndef : Ndef" as NDEF
+control "PlantTagParser" as Parser
+entity "db : PlantDatabase" as DB
+
+User -> UI : Ouvrir / reprendre l’application
+activate UI
+UI -> NFC : start()
+activate NFC
+NFC --> UI : consigne ou état du NFC
+ deactivate NFC
+UI --> User : Afficher la consigne
+ deactivate UI
+note over User, NFC
+  Suite du scénario : NFC disponible et activé.
+  Le jardinier approche le téléphone du tag.
+end note
+[-> NFC : onTagDiscovered(tag)\n[rappel Android, fil NFC]
+activate NFC
+NFC -> NDEF : Ndef.get(tag)
+NDEF --> NFC : ndef ou null
+alt ndef == null
+    NFC ->> UI : onError(message)\nvia runOnUiThread
+    UI --> User : Tag incompatible
+else ndef != null
+    NFC -> NDEF : connect()
+    NFC -> NDEF : getNdefMessage()
+    NDEF --> NFC : message NDEF
+    loop Pour chaque enregistrement Text, jusqu’à un identifiant valide
+        NFC -> Parser : parse(payload)
+        activate Parser
+        Parser --> NFC : identifiant ou null
+        deactivate Parser
+    end
+    alt Un identifiant valide a été extrait
+        NFC ->> UI : onPlant(id)\nvia runOnUiThread
+    else Aucun identifiant valide ou erreur de lecture
+        NFC ->> UI : onError(message)\nvia runOnUiThread
+    end
+    group finally — après ouverture ou tentative de connexion
+        NFC -> NDEF : close()
+    end
+end
+ deactivate NFC
+note over UI, NFC
+  Le rappel UI est mis en file ; son exécution et close()
+  peuvent se chevaucher sur leurs fils respectifs.
+end note
+alt Réception de onPlant(id)
+    activate UI
+    UI -> DB : find(id)
+    activate DB
+    DB --> UI : fiche ou null
+    deactivate DB
+    alt fiche != null
+        UI -> DB : lastWatering(id)
+        activate DB
+        DB --> UI : date ou 0
+        deactivate DB
+        UI --> User : Afficher fiche et date\nActiver le bouton d’arrosage
+    else fiche == null
+        UI --> User : Plante inconnue\nDésactiver le bouton
+    end
+    deactivate UI
+else Réception de onError(message)
+    UI --> User : Afficher le message d’erreur
+end
+@enduml

@@ -1,0 +1,53 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam ArrowColor #345047
+skinparam roundcorner 0
+skinparam padding 12
+skinparam nodesep 65
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 35
+skinparam BoxPadding 15
+hide footbox
+title Plante NFC — séquence d’enregistrement d’un arrosage
+actor "Jardinier" as User
+boundary "ui : MainActivity" as UI
+boundary "confirmation : AlertDialog" as Dialog
+entity "db : PlantDatabase" as DB
+note over User, DB
+  Précondition : une plante connue est affichée (currentId renseigné).
+end note
+User -> UI : Toucher « J’ai arrosé cette plante »
+activate UI
+UI -> Dialog : show()
+activate Dialog
+Dialog --> User : Demander confirmation
+alt Annuler
+    User -> Dialog : Annuler
+    Dialog --> User : Fermer la confirmation\nDate inchangée
+else Enregistrer
+    User -> Dialog : Enregistrer
+    Dialog -> UI : onClick()
+    UI -> DB : water(currentId)
+    activate DB
+    DB -> DB : INSERT arrosage\n(plante_id, date_ms)
+    DB --> UI : retour void
+    deactivate DB
+    UI -> UI : showPlant(currentId)
+    UI -> DB : find(currentId)
+    activate DB
+    DB --> UI : nom et conseil
+    deactivate DB
+    UI -> DB : lastWatering(currentId)
+    activate DB
+    DB --> UI : date du dernier arrosage
+    deactivate DB
+    UI --> User : Afficher la date actualisée
+end
+ deactivate Dialog
+ deactivate UI
+@enduml

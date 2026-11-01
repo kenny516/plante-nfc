@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam ArrowColor #345047
+skinparam roundcorner 0
+skinparam padding 12
+skinparam nodesep 65
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 35
+skinparam BoxPadding 15
+hide footbox
+title Plante NFC — diagramme de classes des données persistées
+left to right direction
+hide methods
+hide circle
+class Plante <<entité persistante>> {
+    id : String [1] {id}
+    nom : String [1]
+    conseil : String [1]
+}
+class Arrosage <<entité persistante>> {
+    id : Long [1] {id, généré}
+    dateMs : Long [1]
+}
+Plante "1" -- "0..*" Arrosage : possède
+legend bottom
+  Classes conceptuelles des données persistées (implémentées par SQLite et des curseurs).
+  Plante : table plante ; id TEXT PRIMARY KEY, nom et conseil TEXT NOT NULL.
+  Arrosage : table arrosage ; id INTEGER PRIMARY KEY AUTOINCREMENT.
+  L’association est stockée par plante_id TEXT NOT NULL REFERENCES plante(id).
+  dateMs correspond à date_ms INTEGER NOT NULL, millisecondes depuis l’époque Unix.
+  Dernier arrosage calculé par MAX(date_ms).
+endlegend
+@enduml

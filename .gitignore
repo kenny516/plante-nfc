@@ -1,0 +1,23 @@
+.gradle/
+.gradle-user-home/
+local.properties
+**/build/
+.idea/
+*.iml
+tests/out/
+
+# Fichiers locaux et secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+*.log
+.DS_Store
+Thumbs.db
+# Moteur UML téléchargeable et capture temporaire
+tools/plantuml.jar
+docs/screenshots/scan-current.png
